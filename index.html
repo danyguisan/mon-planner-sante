@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d28d9">
+<title>Mon Planner Santé</title>
+<meta name="description" content="Planner santé quotidien : suivi eau, sommeil, activité, repas, courses, gratitude, journal et bilan mensuel.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planner Santé">
+<style>
+  :root{
+    --bg:#f5f3ff; --card:#ffffff; --ink:#1e1b2e; --muted:#6b7280;
+    --brand:#6d28d9; --brand2:#a855f7; --brand-soft:#ede9fe; --line:#e9e4f7;
+    --ok:#16a34a; --warn:#f59e0b; --bad:#ef4444;
+    --radius:16px; --shadow:0 6px 20px rgba(109,40,217,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(180deg,#ede9fe 0%,var(--bg) 260px);
+    color:var(--ink); min-height:100vh; padding-bottom:84px;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(237,233,254,.92); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    padding:12px 16px; display:flex; align-items:center; gap:10px;
+  }
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:var(--shadow)}
+  header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
+  header .date{font-size:12px;color:var(--muted);margin-top:1px}
+  .wrap{max-width:720px;margin:0 auto;padding:14px 14px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .card h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.6px;color:var(--brand);font-weight:700}
+  .row{display:flex;align-items:center;gap:12px}
+  .grow{flex:1}
+  .muted{color:var(--muted);font-size:13px}
+  .big{font-size:30px;font-weight:800;line-height:1}
+  /* water */
+  .glasses{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .glass{width:34px;height:42px;border-radius:8px 8px 12px 12px;border:2px solid #c4b5fd;
+    background:#f5f3ff;display:flex;align-items:center;justify-content:center;font-size:16px;
+    cursor:pointer;transition:.15s}
+  .glass.full{background:linear-gradient(180deg,#60a5fa,#2563eb);border-color:#2563eb}
+  .bar{height:10px;background:#ede9fe;border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:99px;transition:width .25s}
+  /* stepper */
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepper button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+    background:var(--brand-soft);color:var(--brand);font-size:20px;font-weight:700;cursor:pointer}
+  .stepper input{width:70px;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--line);
+    border-radius:12px;padding:8px;color:var(--ink)}
+  input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+  textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;resize:vertical;min-height:90px;background:#fbfaff}
+  label.fl{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--brand-soft);color:var(--brand);
+    border-radius:99px;padding:5px 11px;font-size:12px;font-weight:600}
+  /* mood */
+  .moods{display:flex;gap:10px;justify-content:space-between}
+  .mood{flex:1;font-size:26px;text-align:center;padding:10px 0;border-radius:14px;border:2px solid var(--line);
+    background:#fbfaff;cursor:pointer;transition:.15s}
+  .mood.sel{border-color:var(--brand);background:var(--brand-soft);transform:translateY(-2px)}
+  /* nav */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);
+    display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:0;padding:6px 2px;font-size:11px;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:10px}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.active{color:var(--brand);font-weight:700}
+  nav button.active .ic{transform:translateY(-1px)}
+  .tab{display:none;animation:fade .2s ease}
+  .tab.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* meals */
+  .mealgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .week{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .week table{border-collapse:collapse;min-width:640px;width:100%}
+  .week th,.week td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  .week th{background:var(--brand-soft);color:var(--brand);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  .week td input{width:100%;border:0;background:transparent;padding:4px;font-size:13px}
+  .week td input:focus{outline:2px solid var(--brand-soft);border-radius:6px;background:#fff}
+  /* shopping */
+  .shop{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .shop:last-child{border-bottom:0}
+  .shop input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+  .shop .txt{flex:1;font-size:15px}
+  .shop.done .txt{text-decoration:line-through;color:var(--muted)}
+  .del{background:none;border:0;color:#cbd5e1;font-size:18px;cursor:pointer;padding:4px}
+  .addrow{display:flex;gap:8px;margin-top:12px}
+  .addrow input{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fbfaff}
+  .btn{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;border-radius:12px;
+    padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+  .btn.ghost{background:var(--brand-soft);color:var(--brand);box-shadow:none}
+  .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+  .rates .r{background:#fbfaff;border:1px solid var(--line);border-radius:14px;padding:12px 6px}
+  .rates .r .emo{font-size:24px}
+  .rates .r .lbl{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.4px}
+  .stars{display:flex;gap:4px;justify-content:center;margin-top:8px}
+  .stars span{font-size:18px;cursor:pointer;color:#ddd}
+  .stars span.on{color:#f59e0b}
+  .daynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .daynav button{background:var(--brand-soft);border:0;color:var(--brand);width:38px;height:38px;border-radius:12px;font-size:18px;cursor:pointer}
+  .daynav .d{font-weight:700;font-size:15px}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .badge{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#ede9fe,#f5f3ff);
+    border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;color:#4c1d95}
+  /* mini bilan du jour */
+  .greeting{font-size:25px;font-weight:800;letter-spacing:-.5px;margin-top:2px}
+  .daily-overview{display:flex;align-items:center;gap:16px;margin-top:16px}
+  .progress-ring{width:126px;height:126px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:conic-gradient(var(--brand) 0%,var(--brand-soft) 0);transition:background .25s}
+  .progress-ring-inner{width:98px;height:98px;border-radius:50%;background:#fff;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;box-shadow:0 2px 8px rgba(109,40,217,.06)}
+  .progress-ring .big{font-size:28px}
+  .progress-ring-inner .muted{font-size:11px;margin-top:3px}
+  .daily-checklist{flex:1;min-width:0}
+  .daily-check-item{display:flex;align-items:center;gap:7px;padding:5px 0;font-size:12px}
+  .check-dot{width:15px;height:15px;border:2px solid #c4b5fd;border-radius:50%;flex:0 0 auto;display:flex;
+    align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800}
+  .check-dot.partial{border-color:var(--brand);background:var(--brand-soft)}
+  .check-dot.done{background:var(--brand);border-color:var(--brand)}
+  .check-label{flex:1;color:var(--ink)}
+  .check-percent{min-width:34px;text-align:right;color:var(--brand);font-weight:800}
+  /* nouveaux indicateurs quotidiens */
+  .daily-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .daily-rating{background:#fbfaff;border:1px solid var(--line);border-radius:14px;padding:10px}
+  .daily-rating .lbl{font-size:12px;color:var(--muted);font-weight:600}
+  .rate5{display:flex;gap:5px;margin-top:8px}
+  .rate5 button{flex:1;min-width:0;height:34px;padding:0;border:1px solid var(--line);border-radius:9px;
+    background:#fff;color:var(--muted);font-weight:700;cursor:pointer}
+  .rate5 button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+  .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .stat{background:#fbfaff;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .stat-value{color:var(--ink);font-size:17px;font-weight:800}
+  .stat-label{color:var(--muted);font-size:11px;margin-top:3px}
+  .trends{margin-top:14px}
+  .trend-title{font-size:13px;font-weight:700;color:var(--brand);margin-bottom:8px}
+  .trend-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .trend-row:last-child{border-bottom:0}
+  .trend-row span:last-child{text-align:right;color:var(--muted)}
+  .backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+  .backup-actions .btn{width:100%;padding:10px 8px;font-size:13px}
+  #backupStatus.error{color:var(--bad)}
+  /* activation hors-ligne et prénom obligatoire */
+  body.onboarding-active{overflow:hidden}
+  .onboarding{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+    padding:20px;overflow-y:auto;background:linear-gradient(160deg,#ede9fe,#f5f3ff 65%,#fff)}
+  .onboarding[hidden],.onboarding [hidden]{display:none!important}
+  .onboarding-card{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);border-radius:24px;
+    padding:26px 22px;box-shadow:0 18px 50px rgba(109,40,217,.16);text-align:center}
+  .onboarding-logo{width:58px;height:58px;margin:0 auto 14px;border-radius:17px;display:flex;align-items:center;
+    justify-content:center;font-size:28px;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:var(--shadow)}
+  .onboarding-card h2{font-size:23px;margin:0 0 8px;color:var(--ink);text-transform:none;letter-spacing:-.4px}
+  .onboarding-card p{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+  .onboarding-card input{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fbfaff;margin:4px 0 12px}
+  .onboarding-card .btn{width:100%}
+  .onboarding-card .btn:disabled{opacity:.6;cursor:wait}
+  .onboarding-status{min-height:20px;margin-top:10px;font-size:13px;line-height:1.4;color:var(--muted)}
+  .onboarding-status.error{color:var(--bad)}
+  .onboarding-note{font-size:12px!important;margin-top:14px!important;margin-bottom:0!important}
+  @media(max-width:380px){.daily-ratings,.backup-actions{grid-template-columns:1fr}.daily-overview{gap:10px}.progress-ring{width:104px;height:104px}.progress-ring-inner{width:82px;height:82px}.progress-ring .big{font-size:24px}.onboarding-card{padding:22px 16px}}
+</style>
+</head>
+<body class="onboarding-active">
+<div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+  <div class="onboarding-card">
+    <div class="onboarding-logo">💜</div>
+    <div id="accessPanel">
+      <h2 id="onboardingTitle">Mon Planner Santé</h2>
+      <p>Entre ton code d’accès pour activer le planner.<br>La vérification se fait sur ton téléphone, sans internet.</p>
+      <label class="fl" for="accessCodeInput" style="text-align:left">Ton code d’accès</label>
+      <input id="accessCodeInput" type="text" placeholder="Colle ici ton code complet" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" id="activateCodeBtn" type="button">Activer mon planner</button>
+      <div class="onboarding-status" id="accessStatus" role="status" aria-live="polite"></div>
+    </div>
+    <div id="namePanel" hidden>
+      <h2>Comment t’appelles-tu ?</h2>
+      <p>Cette étape est nécessaire pour personnaliser ton planner.</p>
+      <label class="fl" for="firstNameInput" style="text-align:left">Ton prénom</label>
+      <input id="firstNameInput" type="text" placeholder="Ton prénom" maxlength="40" autocomplete="given-name">
+      <button class="btn" id="saveNameBtn" type="button">Commencer</button>
+      <div class="onboarding-status" id="nameStatus" role="status" aria-live="polite"></div>
+    </div>
+    <p class="onboarding-note">Ton code et ton prénom restent sur cet appareil.</p>
+  </div>
+</div>
+<header>
+  <div class="logo">💜</div>
+  <div>
+    <h1>Mon Planner Santé</h1>
+    <div class="date" id="headerDate">—</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ONGLET AUJOURD'HUI -->
+  <section class="tab active" id="tab-today">
+    <div class="card dashboard-card">
+      <div class="daynav">
+        <button id="prevDay" aria-label="Jour précédent">‹</button>
+        <div class="d" id="dayLabel">Aujourd'hui</div>
+        <button id="nextDay" aria-label="Jour suivant">›</button>
+      </div>
+      <div class="greeting" id="greeting">Bonjour</div>
+      <div class="muted">Prêt(e) pour une belle journée ?</div>
+      <div class="daily-overview">
+        <div class="progress-ring" id="dailyRing">
+          <div class="progress-ring-inner">
+            <div class="big" id="dailyPercent">0%</div>
+            <div class="muted">de la journée</div>
+          </div>
+        </div>
+        <div class="daily-checklist" id="dailyChecklist"></div>
+      </div>
+      <div class="hint">Objectifs indicatifs : 8 verres · 3 repas · 30 min d’activité · 8 h de sommeil · 10 min de détente · 3 gratitudes.</div>
+    </div>
+
+    <div class="card">
+      <h2>💧 Eau</h2>
+      <div class="row">
+        <div class="big" id="waterCount">0</div>
+        <div class="grow">
+          <div class="muted">verres bus · objectif 8 (≈ 2 L)</div>
+          <div class="bar"><i id="waterBar" style="width:0%"></i></div>
+        </div>
+      </div>
+      <div class="glasses" id="glasses"></div>
+    </div>
+
+    <div class="card">
+      <h2>😴 Sommeil</h2>
+      <div class="row">
+        <div class="grow"><div class="muted">Heures de sommeil la nuit dernière</div></div>
+        <div class="stepper">
+          <button data-sleep="-0.5">−</button>
+          <input id="sleepInput" type="number" step="0.5" min="0" max="24" inputmode="decimal">
+          <button data-sleep="0.5">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🏃 Activité physique</h2>
+      <label class="fl">Type d'activité</label>
+      <select id="activityType" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+        <option>Marche</option><option>Course</option><option>Vélo</option>
+        <option>Musculation</option><option>Yoga</option><option>Natation</option>
+        <option>Sport collectif</option><option>Danse</option><option>Autre</option>
+      </select>
+      <label class="fl">Durée (minutes)</label>
+      <div class="stepper">
+        <button data-act="-5">−</button>
+        <input id="activityMin" type="number" step="5" min="0" inputmode="numeric">
+        <button data-act="5">+</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🧘 Détente</h2>
+      <div class="row">
+        <div class="grow"><div class="muted">Minutes de calme / respiration / pause</div></div>
+        <div class="stepper">
+          <button data-relax="-5">−</button>
+          <input id="relaxMin" type="number" step="5" min="0" inputmode="numeric">
+          <button data-relax="5">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🙂 Humeur</h2>
+      <div class="moods" id="moods">
+        <div class="mood" data-mood="1">😞</div>
+        <div class="mood" data-mood="2">😕</div>
+        <div class="mood" data-mood="3">😐</div>
+        <div class="mood" data-mood="4">🙂</div>
+        <div class="mood" data-mood="5">😄</div>
+      </div>
+      <div class="hint">Comment te sens-tu aujourd'hui ?</div>
+    </div>
+
+    <div class="card">
+      <h2>🌿 Bien-être &amp; biohacking</h2>
+      <div class="daily-ratings" id="dailyRatings"></div>
+      <div class="hint">Notes de 1 à 5. Touche à nouveau la note choisie pour l’effacer.</div>
+    </div>
+  </section>
+
+  <!-- ONGLET REPAS -->
+  <section class="tab" id="tab-meals">
+    <div class="card">
+      <h2>🍽️ Tes repas du jour</h2>
+      <label class="fl">Petit-déjeuner</label><input id="m_petitdej" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+      <label class="fl">Déjeuner</label><input id="m_dejeuner" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+      <label class="fl">Dîner</label><input id="m_diner" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+      <label class="fl">Collation</label><input id="m_collation" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+    </div>
+    <div class="card">
+      <h2>🗓️ Planning de la semaine</h2>
+      <div class="daynav">
+        <button id="prevWeek">‹</button>
+        <div class="d" id="weekLabel">Semaine</div>
+        <button id="nextWeek">›</button>
+      </div>
+      <div class="week">
+        <table>
+          <thead><tr><th>Repas</th><th>Lun</th><th>Mar</th><th>Mer</th><th>Jeu</th><th>Ven</th><th>Sam</th><th>Dim</th></tr></thead>
+          <tbody id="weekBody"></tbody>
+        </table>
+      </div>
+      <div class="hint">Touche une case pour écrire. Le planning se souvient de chaque semaine.</div>
+    </div>
+  </section>
+
+  <!-- ONGLET COURSES -->
+  <section class="tab" id="tab-shop">
+    <div class="card">
+      <h2>🛒 Liste de courses</h2>
+      <div id="shopList"></div>
+      <div class="addrow">
+        <input id="shopInput" placeholder="Ajouter un article…" >
+        <button class="btn" id="shopAdd">＋</button>
+      </div>
+      <div class="hint">Coche ce que tu as acheté. Tout est enregistré sur ce téléphone.</div>
+    </div>
+  </section>
+
+  <!-- ONglet GRATITUDE -->
+  <section class="tab" id="tab-gratitude">
+    <div class="card">
+      <h2>🙏 Gratitude</h2>
+      <div class="muted" style="margin-bottom:6px">3 choses qui t'ont fait du bien aujourd'hui</div>
+      <label class="fl">1.</label><input id="g1" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+      <label class="fl">2.</label><input id="g2" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+      <label class="fl">3.</label><input id="g3" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+    </div>
+  </section>
+
+  <!-- ONGLET JOURNAL -->
+  <section class="tab" id="tab-journal">
+    <div class="card">
+      <h2>📔 Journal</h2>
+      <textarea id="journalText" placeholder="Écris tes pensées, ce qui s'est passé, ce que tu veux retenir…"></textarea>
+      <div class="hint">Ton journal est privé et reste sur ton téléphone.</div>
+    </div>
+  </section>
+
+  <!-- ONglet BILAN -->
+  <section class="tab" id="tab-review">
+    <div class="card">
+      <h2>📊 Bilan du mois</h2>
+      <label class="fl">Mois</label>
+      <input id="reviewMonth" type="month" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fbfaff">
+      <div class="rates" style="margin-top:14px">
+        <div class="r"><div class="emo">💪</div><div class="stars" data-r="physique"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div class="lbl">Physique</div></div>
+        <div class="r"><div class="emo">🧠</div><div class="stars" data-r="mental"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div class="lbl">Mental</div></div>
+        <div class="r"><div class="emo">🤝</div><div class="stars" data-r="social"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div class="lbl">Social</div></div>
+      </div>
+      <label class="fl">Notes du mois</label>
+      <textarea id="reviewNotes" placeholder="Ce qui a bien marché, ce que tu veux améliorer…"></textarea>
+    </div>
+    <div class="card">
+      <h2>📈 Résumé</h2>
+      <div id="reviewSummary" class="muted">Choisis un mois pour voir tes tendances.</div>
+      <div id="reviewTrends" class="trends"></div>
+    </div>
+    <div class="card">
+      <h2>💾 Sauvegarde</h2>
+      <div class="muted">Exporte le mois affiché ci-dessus ou conserve une copie complète de tes données.</div>
+      <div class="backup-actions">
+        <button class="btn ghost" id="exportMonth" type="button">Exporter ce mois (.json)</button>
+        <button class="btn ghost" id="exportCsv" type="button">Export CSV du mois</button>
+        <button class="btn ghost" id="exportAll" type="button">Exporter tout (.json)</button>
+        <button class="btn ghost" id="importBtn" type="button">Importer une sauvegarde</button>
+      </div>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <div class="hint">L’import d’un mois fusionne ce mois ; l’import complet remplace les données après confirmation.</div>
+      <div id="backupStatus" class="hint" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+</div>
+
+<nav>
+  <button class="active" data-tab="today"><span class="ic">☀️</span>Aujourd'hui</button>
+  <button data-tab="meals"><span class="ic">🍽️</span>Repas</button>
+  <button data-tab="shop"><span class="ic">🛒</span>Courses</button>
+  <button data-tab="gratitude"><span class="ic">🙏</span>Gratitude</button>
+  <button data-tab="journal"><span class="ic">📔</span>Journal</button>
+  <button data-tab="review"><span class="ic">📊</span>Bilan</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var LS_KEY = "plannerSante_v1";
+  var ACCESS_KEY = "plannerSante_access_v1";
+  var PUBLIC_KEY_JWK = {
+    kty:"EC", crv:"P-256",
+    x:"zVgCYKy_qOoMsp9k-HyOJ281U5JayGhxlciwIPAQaA0",
+    y:"QV1HJj_veZlM2lbkkCCxmlfC4SskIF5Y8WJETDvv284",
+    ext:true, key_ops:["verify"]
+  };
+
+  function defaultState(){ return { days:{}, weekPlans:{}, shopping:[], reviews:{}, profile:{firstName:""} }; }
+  function emptyDay(){ return {water:0,sleep:"",activityMin:"",activityType:"Marche",relaxMin:"",mood:0,
+    energy:0,concentration:0,sleepQuality:0,stress:0,
+    meals:{petitdej:"",dejeuner:"",diner:"",collation:""},gratitude:["","",""],journal:""}; }
+  function normalizeRating(v){ var n=Number(v); return isFinite(n)&&n>=1&&n<=5?Math.round(n):0; }
+  function normalizeDay(d){
+    var base=emptyDay();
+    if(!d||typeof d!=="object"||Array.isArray(d)) d={};
+    Object.keys(base).forEach(function(k){ if(d[k]===undefined) d[k]=base[k]; });
+    d.water=Math.max(0,parseInt(d.water,10)||0);
+    d.sleep=(d.sleep===""||d.sleep===null||d.sleep===undefined)?"":Math.max(0,Math.min(24,parseFloat(d.sleep)||0));
+    d.activityMin=(d.activityMin===""||d.activityMin===null||d.activityMin===undefined)?"":Math.max(0,parseInt(d.activityMin,10)||0);
+    d.relaxMin=(d.relaxMin===""||d.relaxMin===null||d.relaxMin===undefined)?"":Math.max(0,parseInt(d.relaxMin,10)||0);
+    d.activityType=typeof d.activityType==="string"?d.activityType:"Marche";
+    d.mood=normalizeRating(d.mood);
+    d.energy=normalizeRating(d.energy);
+    d.concentration=normalizeRating(d.concentration);
+    d.sleepQuality=normalizeRating(d.sleepQuality);
+    d.stress=normalizeRating(d.stress);
+    d.meals=d.meals&&typeof d.meals==="object"&&!Array.isArray(d.meals)?d.meals:{};
+    Object.keys(base.meals).forEach(function(k){ d.meals[k]=typeof d.meals[k]==="string"?d.meals[k]:""; });
+    var gratitude=Array.isArray(d.gratitude)?d.gratitude:[];
+    d.gratitude=[0,1,2].map(function(i){ return typeof gratitude[i]==="string"?gratitude[i]:""; });
+    d.journal=typeof d.journal==="string"?d.journal:"";
+    return d;
+  }
+  function load(){
+    try{
+      var s=JSON.parse(localStorage.getItem(LS_KEY));
+      if(s&&typeof s==="object"&&!Array.isArray(s)){
+        var d=defaultState(); for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
+        if(!s.days||typeof s.days!=="object"||Array.isArray(s.days)) s.days={};
+        if(!s.profile||typeof s.profile!=="object"||Array.isArray(s.profile)) s.profile={firstName:""};
+        s.profile.firstName=typeof s.profile.firstName==="string"?s.profile.firstName:"";
+        Object.keys(s.days).forEach(function(k){ s.days[k]=normalizeDay(s.days[k]); });
+        return s;
+      }
+    }catch(e){}
+    return defaultState();
+  }
+  function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); return true; }catch(e){ return false; } }
+  var state = load();
+
+  // ---------- activation hors-ligne avec codes signés ----------
+  function normalizeAccessCode(raw){
+    return String(raw||"").trim().replace(/\s+/g,"").replace(/^ps-/i,"PS-");
+  }
+  function fromBase64Url(value){
+    var base64=value.replace(/-/g,"+").replace(/_/g,"/");
+    while(base64.length%4) base64+="=";
+    var binary=atob(base64), bytes=new Uint8Array(binary.length);
+    for(var i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+    return bytes;
+  }
+  async function verifyAccessCode(rawCode){
+    if(!window.crypto||!window.crypto.subtle) return {ok:false,reason:"crypto"};
+    var code=normalizeAccessCode(rawCode);
+    var match=/^PS-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(code);
+    if(!match) return {ok:false,reason:"format"};
+    try{
+      var payloadBytes=fromBase64Url(match[1]);
+      var signature=fromBase64Url(match[2]);
+      var payload=new TextDecoder().decode(payloadBytes);
+      if(!/^v1:[0-9a-f]{16}$/.test(payload)) return {ok:false,reason:"format"};
+      var key=await window.crypto.subtle.importKey(
+        "jwk",PUBLIC_KEY_JWK,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]
+      );
+      var valid=await window.crypto.subtle.verify(
+        {name:"ECDSA",hash:"SHA-256"},key,signature,payloadBytes
+      );
+      return valid?{ok:true,licenseId:payload.slice(3)}:{ok:false,reason:"signature"};
+    }catch(e){ return {ok:false,reason:"crypto"}; }
+  }
+  function getActivation(){
+    try{
+      var value=JSON.parse(localStorage.getItem(ACCESS_KEY));
+      if(value&&typeof value.code==="string") return value;
+    }catch(e){}
+    return null;
+  }
+  function storeActivation(code,licenseId){
+    try{
+      localStorage.setItem(ACCESS_KEY,JSON.stringify({code:code,licenseId:licenseId,activatedAt:new Date().toISOString()}));
+      return true;
+    }catch(e){ return false; }
+  }
+  function clearActivation(){ try{ localStorage.removeItem(ACCESS_KEY); }catch(e){} }
+  function setOnboardingStatus(id,message,isError){
+    var box=document.getElementById(id);
+    box.textContent=message||"";
+    box.classList.toggle("error",!!isError);
+  }
+  function showOnboarding(){
+    var overlay=document.getElementById("onboarding");
+    overlay.hidden=false;
+    overlay.setAttribute("aria-hidden","false");
+    document.body.classList.add("onboarding-active");
+  }
+  function showAccessPanel(){
+    showOnboarding();
+    document.getElementById("accessPanel").hidden=false;
+    document.getElementById("namePanel").hidden=true;
+    var input=document.getElementById("accessCodeInput");
+    if(input&&input.focus) input.focus();
+  }
+  function showNamePanel(){
+    showOnboarding();
+    document.getElementById("accessPanel").hidden=true;
+    document.getElementById("namePanel").hidden=false;
+    var input=document.getElementById("firstNameInput");
+    if(!input.value&&state.profile&&state.profile.firstName) input.value=state.profile.firstName;
+    setOnboardingStatus("nameStatus","",false);
+    if(input&&input.focus) input.focus();
+  }
+  function finishOnboarding(){
+    var overlay=document.getElementById("onboarding");
+    overlay.hidden=true;
+    overlay.setAttribute("aria-hidden","true");
+    document.body.classList.remove("onboarding-active");
+    renderDailyOverview();
+  }
+  async function handleCodeActivation(){
+    var input=document.getElementById("accessCodeInput");
+    var button=document.getElementById("activateCodeBtn");
+    var code=normalizeAccessCode(input.value);
+    if(!code){ setOnboardingStatus("accessStatus","Colle ton code d’accès.",true); return; }
+    button.disabled=true;
+    setOnboardingStatus("accessStatus","Vérification du code…",false);
+    try{
+      var result=await verifyAccessCode(code);
+      if(result.ok){
+        if(!storeActivation(code,result.licenseId)){
+          setOnboardingStatus("accessStatus","Impossible d’enregistrer l’activation sur cet appareil.",true);
+          return;
+        }
+        input.value=code;
+        showNamePanel();
+      }else{
+        setOnboardingStatus("accessStatus",result.reason==="crypto"?"La vérification nécessite HTTPS ou localhost.":"Code invalide. Vérifie-le et réessaie.",true);
+      }
+    }catch(e){
+      setOnboardingStatus("accessStatus","La vérification a échoué. Réessaie.",true);
+    }finally{
+      button.disabled=false;
+    }
+  }
+  function handleNameSave(){
+    var input=document.getElementById("firstNameInput");
+    var name=input.value.trim().replace(/\s+/g," ");
+    if(!name){ setOnboardingStatus("nameStatus","Écris ton prénom pour continuer.",true); return; }
+    if(!state.profile) state.profile={firstName:""};
+    state.profile.firstName=name.slice(0,40);
+    if(!save()){ setOnboardingStatus("nameStatus","Impossible d’enregistrer ton prénom.",true); return; }
+    finishOnboarding();
+  }
+  async function initOnboarding(){
+    try{
+      var stored=getActivation();
+      if(stored){
+        var result=await verifyAccessCode(stored.code);
+        if(result.ok){
+          if(state.profile&&state.profile.firstName) finishOnboarding();
+          else showNamePanel();
+          return;
+        }
+        if(result.reason==="crypto"){
+          showAccessPanel();
+          setOnboardingStatus("accessStatus","La vérification nécessite HTTPS ou localhost.",true);
+          return;
+        }
+        clearActivation();
+      }
+      showAccessPanel();
+      setOnboardingStatus("accessStatus","",false);
+    }catch(e){
+      clearActivation();
+      showAccessPanel();
+      setOnboardingStatus("accessStatus","Impossible de vérifier l’activation.",true);
+    }
+  }
+  document.getElementById("activateCodeBtn").addEventListener("click",handleCodeActivation);
+  document.getElementById("saveNameBtn").addEventListener("click",handleNameSave);
+  document.getElementById("accessCodeInput").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ e.preventDefault(); handleCodeActivation(); }
+  });
+  document.getElementById("firstNameInput").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ e.preventDefault(); handleNameSave(); }
+  });
+
+  function pad(n){ return (n<10?"0":"")+n; }
+  function dateKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function parseKey(k){ var p=k.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function fmtLong(d){ return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
+  function isoWeek(d){
+    var date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    var yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+    var weekNo = Math.ceil((((date - yearStart)/86400000)+1)/7);
+    return date.getUTCFullYear()+"-W"+pad(weekNo);
+  }
+  function mondayOfWeek(d){
+    var x = new Date(d); var day = x.getDay()||7; x.setDate(x.getDate()-day+1); return x;
+  }
+  var DAYS = ["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"];
+  var MEALS = [["petitdej","Petit-déj"],["dejeuner","Déjeuner"],["diner","Dîner"],["collation","Collation"]];
+  var BIO_FIELDS = [["energy","⚡ Énergie"],["concentration","🎯 Concentration"],["sleepQuality","😴 Qualité du sommeil"],["stress","🌊 Stress ressenti"]];
+
+  function getDay(k){
+    if(!state.days[k]||typeof state.days[k]!=="object"||Array.isArray(state.days[k])) state.days[k]={};
+    state.days[k]=normalizeDay(state.days[k]);
+    return state.days[k];
+  }
+  function getWeek(k){
+    if(!state.weekPlans[k]) state.weekPlans[k] = {};
+    DAYS.forEach(function(d){ if(!state.weekPlans[k][d]) state.weekPlans[k][d]={petitdej:"",dejeuner:"",diner:"",collation:""}; });
+    return state.weekPlans[k];
+  }
+
+  // ---------- navigation onglets ----------
+  var tabs = document.querySelectorAll("nav button");
+  function showTab(name){
+    tabs.forEach(function(b){ b.classList.toggle("active", b.dataset.tab===name); });
+    document.querySelectorAll(".tab").forEach(function(s){ s.classList.toggle("active", s.id==="tab-"+name); });
+  }
+  tabs.forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.tab); }); });
+
+  // ---------- date courante ----------
+  var curDate = new Date();
+  var headerDate = document.getElementById("headerDate");
+  headerDate.textContent = fmtLong(new Date());
+
+  function dailyProgress(d){
+    var mealCount=["petitdej","dejeuner","diner"].filter(function(k){ return String(d.meals[k]||"").trim(); }).length;
+    var gratitudeCount=d.gratitude.filter(function(t){ return String(t||"").trim(); }).length;
+    var water=Math.max(0,Number(d.water)||0), activity=Math.max(0,Number(d.activityMin)||0);
+    var sleep=Math.max(0,Number(d.sleep)||0), relax=Math.max(0,Number(d.relaxMin)||0);
+    return [
+      {label:"Eau",percent:Math.min(100,Math.round(water/8*100)),detail:water+" / 8 verres"},
+      {label:"Repas du jour",percent:Math.min(100,Math.round(mealCount/3*100)),detail:mealCount+" / 3 repas"},
+      {label:"Activité physique",percent:Math.min(100,Math.round(activity/30*100)),detail:activity+" / 30 min"},
+      {label:"Sommeil",percent:Math.min(100,Math.round(sleep/8*100)),detail:sleep+" / 8 h"},
+      {label:"Détente",percent:Math.min(100,Math.round(relax/10*100)),detail:relax+" / 10 min"},
+      {label:"Gratitude",percent:Math.min(100,Math.round(gratitudeCount/3*100)),detail:gratitudeCount+" / 3 gratitudes"}
+    ];
+  }
+  function renderDailyOverview(d){
+    d=d||getDay(dateKey(curDate));
+    var items=dailyProgress(d), list=document.getElementById("dailyChecklist"), total=0;
+    list.innerHTML="";
+    items.forEach(function(item){
+      total+=item.percent;
+      var row=document.createElement("div"), dot=document.createElement("span"), label=document.createElement("span"), percent=document.createElement("span");
+      row.className="daily-check-item";
+      dot.className="check-dot"+(item.percent>=100?" done":item.percent>0?" partial":"");
+      dot.textContent=item.percent>=100?"✓":"";
+      label.className="check-label"; label.textContent=item.label; label.title=item.detail;
+      percent.className="check-percent"; percent.textContent=item.percent+"%";
+      row.appendChild(dot); row.appendChild(label); row.appendChild(percent); list.appendChild(row);
+    });
+    var overall=Math.round(total/items.length);
+    document.getElementById("dailyPercent").textContent=overall+"%";
+    document.getElementById("dailyRing").style.background="conic-gradient(#6d28d9 "+overall+"%, #ede9fe "+overall+"%)";
+    var now=new Date(), isToday=dateKey(curDate)===dateKey(now), hour=now.getHours();
+    var firstName=state.profile&&state.profile.firstName?state.profile.firstName:"";
+    var greeting=hour<12?"Bonjour":hour<18?"Après-midi":"Bonsoir";
+    document.getElementById("greeting").textContent=isToday?(firstName?greeting+", "+firstName:greeting):"Ton suivi";
+    document.getElementById("dayLabel").textContent=isToday?"Aujourd'hui · "+curDate.toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):fmtLong(curDate);
+  }
+
+  function renderToday(){
+    var k = dateKey(curDate);
+    var d = getDay(k);
+    document.getElementById("dayLabel").textContent = fmtLong(curDate);
+    // eau
+    document.getElementById("waterCount").textContent = d.water;
+    document.getElementById("waterBar").style.width = Math.min(100,(d.water/8)*100)+"%";
+    var g = document.getElementById("glasses"); g.innerHTML="";
+    for(var i=0;i<8;i++){
+      var el=document.createElement("div"); el.className="glass"+(i<d.water?" full":""); el.textContent="💧";
+      (function(idx){ el.addEventListener("click", function(){ d.water = (idx < d.water) ? idx : idx+1; save(); renderToday(); }); })(i);
+      g.appendChild(el);
+    }
+    // sommeil
+    document.getElementById("sleepInput").value = d.sleep===""?"":d.sleep;
+    // activité
+    document.getElementById("activityType").value = d.activityType||"Marche";
+    document.getElementById("activityMin").value = d.activityMin===""?"":d.activityMin;
+    document.getElementById("relaxMin").value = d.relaxMin===""?"":d.relaxMin;
+    // humeur
+    document.querySelectorAll("#moods .mood").forEach(function(m){ m.classList.toggle("sel", +m.dataset.mood===d.mood); });
+    // indicateurs quotidiens de bien-être
+    var ratings=document.getElementById("dailyRatings"); ratings.innerHTML="";
+    BIO_FIELDS.forEach(function(def){
+      var field=def[0], wrap=document.createElement("div"), label=document.createElement("div"), group=document.createElement("div");
+      wrap.className="daily-rating"; label.className="lbl"; label.textContent=def[1];
+      group.className="rate5"; group.setAttribute("role","group"); group.setAttribute("aria-label",def[1]);
+      for(var n=1;n<=5;n++){
+        (function(value){
+          var b=document.createElement("button"); b.type="button"; b.textContent=value;
+          b.className=(+d[field]===value?"on":""); b.setAttribute("aria-pressed",+d[field]===value?"true":"false");
+          b.setAttribute("aria-label",def[1]+" : "+value+" sur 5");
+          b.addEventListener("click",function(){
+            var day=getDay(dateKey(curDate)); day[field]=(+day[field]===value?0:value); save(); renderToday();
+          });
+          group.appendChild(b);
+        })(n);
+      }
+      wrap.appendChild(label); wrap.appendChild(group); ratings.appendChild(wrap);
+    });
+    renderDailyOverview(d);
+  }
+
+  document.querySelectorAll("[data-sleep]").forEach(function(b){ b.addEventListener("click", function(){ var d=getDay(dateKey(curDate)); var v=parseFloat(d.sleep||"0")+parseFloat(b.dataset.sleep); if(v<0)v=0; d.sleep=v; save(); renderToday(); }); });
+  document.querySelectorAll("[data-act]").forEach(function(b){ b.addEventListener("click", function(){ var d=getDay(dateKey(curDate)); var v=(parseInt(d.activityMin||"0",10))+parseInt(b.dataset.act,10); if(v<0)v=0; d.activityMin=v; save(); renderToday(); }); });
+  document.querySelectorAll("[data-relax]").forEach(function(b){ b.addEventListener("click", function(){ var d=getDay(dateKey(curDate)); var v=(parseInt(d.relaxMin||"0",10))+parseInt(b.dataset.relax,10); if(v<0)v=0; d.relaxMin=v; save(); renderToday(); }); });
+
+  document.getElementById("sleepInput").addEventListener("input", function(){ getDay(dateKey(curDate)).sleep=this.value; save(); renderDailyOverview(); });
+  document.getElementById("activityType").addEventListener("change", function(){ getDay(dateKey(curDate)).activityType=this.value; save(); });
+  document.getElementById("activityMin").addEventListener("input", function(){ getDay(dateKey(curDate)).activityMin=this.value; save(); renderDailyOverview(); });
+  document.getElementById("relaxMin").addEventListener("input", function(){ getDay(dateKey(curDate)).relaxMin=this.value; save(); renderDailyOverview(); });
+  document.querySelectorAll("#moods .mood").forEach(function(m){ m.addEventListener("click", function(){ getDay(dateKey(curDate)).mood=+m.dataset.mood; save(); renderToday(); }); });
+
+  document.getElementById("prevDay").addEventListener("click", function(){ curDate.setDate(curDate.getDate()-1); renderToday(); renderMeals(); renderGratitude(); renderJournal(); });
+  document.getElementById("nextDay").addEventListener("click", function(){ curDate.setDate(curDate.getDate()+1); renderToday(); renderMeals(); renderGratitude(); renderJournal(); });
+
+  // ---------- repas ----------
+  function renderMeals(){
+    var d = getDay(dateKey(curDate));
+    document.getElementById("m_petitdej").value=d.meals.petitdej;
+    document.getElementById("m_dejeuner").value=d.meals.dejeuner;
+    document.getElementById("m_diner").value=d.meals.diner;
+    document.getElementById("m_collation").value=d.meals.collation;
+  }
+  [["m_petitdej","petitdej"],["m_dejeuner","dejeuner"],["m_diner","diner"],["m_collation","collation"]].forEach(function(p){
+    document.getElementById(p[0]).addEventListener("input", function(){ getDay(dateKey(curDate)).meals[p[1]]=this.value; save(); renderDailyOverview(); });
+  });
+
+  var weekDate = mondayOfWeek(new Date());
+  function renderWeek(){
+    var wk = isoWeek(weekDate);
+    document.getElementById("weekLabel").textContent = "Semaine du "+weekDate.toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+    var w = getWeek(wk);
+    var body = document.getElementById("weekBody"); body.innerHTML="";
+    MEALS.forEach(function(mp){
+      var tr=document.createElement("tr");
+      var th=document.createElement("th"); th.textContent=mp[1]; tr.appendChild(th);
+      DAYS.forEach(function(day){
+        var td=document.createElement("td");
+        var inp=document.createElement("input"); inp.type="text"; inp.value=w[day][mp[0]]||"";
+        (function(dd,mm){ inp.addEventListener("input", function(){ getWeek(wk)[dd][mm]=inp.value; save(); }); })(day,mp[0]);
+        td.appendChild(inp); tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+  document.getElementById("prevWeek").addEventListener("click", function(){ weekDate.setDate(weekDate.getDate()-7); renderWeek(); });
+  document.getElementById("nextWeek").addEventListener("click", function(){ weekDate.setDate(weekDate.getDate()+7); renderWeek(); });
+
+  // ---------- courses ----------
+  function renderShop(){
+    var box=document.getElementById("shopList"); box.innerHTML="";
+    state.shopping.forEach(function(it,idx){
+      var row=document.createElement("div"); row.className="shop"+(it.done?" done":"");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!it.done;
+      cb.addEventListener("change", function(){ it.done=cb.checked; save(); renderShop(); });
+      var tx=document.createElement("div"); tx.className="txt"; tx.textContent=it.text;
+      var del=document.createElement("button"); del.className="del"; del.textContent="✕"; del.setAttribute("aria-label","Supprimer");
+      del.addEventListener("click", function(){ state.shopping.splice(idx,1); save(); renderShop(); });
+      row.appendChild(cb); row.appendChild(tx); row.appendChild(del); box.appendChild(row);
+    });
+    if(state.shopping.length===0){ box.innerHTML='<div class="muted">Ta liste est vide.</div>'; }
+  }
+  function addShop(){
+    var inp=document.getElementById("shopInput"); var t=inp.value.trim(); if(!t) return;
+    state.shopping.push({text:t,done:false}); inp.value=""; save(); renderShop();
+  }
+  document.getElementById("shopAdd").addEventListener("click", addShop);
+  document.getElementById("shopInput").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); addShop(); } });
+
+  // ---------- gratitude & journal ----------
+  function renderGratitude(){
+    var d=getDay(dateKey(curDate));
+    document.getElementById("g1").value=d.gratitude[0];
+    document.getElementById("g2").value=d.gratitude[1];
+    document.getElementById("g3").value=d.gratitude[2];
+  }
+  [["g1",0],["g2",1],["g3",2]].forEach(function(p){
+    document.getElementById(p[0]).addEventListener("input", function(){ getDay(dateKey(curDate)).gratitude[p[1]]=this.value; save(); renderDailyOverview(); });
+  });
+  function renderJournal(){ document.getElementById("journalText").value = getDay(dateKey(curDate)).journal||""; }
+  document.getElementById("journalText").addEventListener("input", function(){ getDay(dateKey(curDate)).journal=this.value; save(); });
+
+  // ---------- bilan ----------
+  function currentMonth(){ var now=new Date(); return now.getFullYear()+"-"+pad(now.getMonth()+1); }
+  function previousMonth(mk){
+    var p=mk.split("-"); if(p.length!==2) return "";
+    var d=new Date(+p[0],+p[1]-2,1);
+    return d.getFullYear()+"-"+pad(d.getMonth()+1);
+  }
+  function hasDayData(d){
+    if(!d||typeof d!=="object") return false;
+    var fields=["water","sleep","activityMin","relaxMin","mood","energy","concentration","sleepQuality","stress"];
+    for(var i=0;i<fields.length;i++){
+      var v=d[fields[i]];
+      if(v!==""&&v!==null&&v!==undefined&&isFinite(Number(v))&&Number(v)>0) return true;
+    }
+    if(d.meals&&typeof d.meals==="object"){
+      var meals=Object.keys(d.meals);
+      for(var j=0;j<meals.length;j++){ if(String(d.meals[meals[j]]||"").trim()) return true; }
+    }
+    if(Array.isArray(d.gratitude)){
+      for(var g=0;g<d.gratitude.length;g++){ if(String(d.gratitude[g]||"").trim()) return true; }
+    }
+    return !!(d.journal&&String(d.journal).trim());
+  }
+  function monthKeys(mk){
+    if(!mk) return [];
+    var keys=Object.keys(state.days).filter(function(k){ return k.indexOf(mk)===0&&hasDayData(state.days[k]); }).sort();
+    keys.forEach(function(k){ getDay(k); });
+    return keys;
+  }
+  function averageFor(keys,field){
+    var values=[];
+    keys.forEach(function(k){ var v=Number(state.days[k][field]); if(isFinite(v)&&v>0) values.push(v); });
+    if(!values.length) return null;
+    return values.reduce(function(a,b){ return a+b; },0)/values.length;
+  }
+  function totalFor(keys,field){
+    return keys.reduce(function(sum,k){ var v=Number(state.days[k][field]); return sum+(isFinite(v)&&v>0?v:0); },0);
+  }
+  function formatAverage(v,suffix){ return v===null?"—":v.toFixed(1).replace(".",",")+(suffix||""); }
+  function addStat(parent,label,value){
+    var stat=document.createElement("div"); stat.className="stat";
+    var val=document.createElement("div"); val.className="stat-value"; val.textContent=value;
+    var lbl=document.createElement("div"); lbl.className="stat-label"; lbl.textContent=label;
+    stat.appendChild(val); stat.appendChild(lbl); parent.appendChild(stat);
+  }
+  function renderTrends(mk){
+    var box=document.getElementById("reviewTrends"); box.innerHTML="";
+    var currentKeys=monthKeys(mk), previousKeys=monthKeys(previousMonth(mk));
+    if(!currentKeys.length||!previousKeys.length){
+      box.textContent=currentKeys.length?"Ajoute des données sur le mois précédent pour comparer les moyennes.":"";
+      return;
+    }
+    var title=document.createElement("div"); title.className="trend-title"; title.textContent="Comparaison avec le mois précédent"; box.appendChild(title);
+    var metrics=[["energy","Énergie","/5"],["concentration","Concentration","/5"],["sleepQuality","Qualité du sommeil","/5"],["stress","Stress ressenti","/5"],["mood","Humeur","/5"],["sleep","Sommeil"," h"]];
+    var shown=0;
+    metrics.forEach(function(m){
+      var cur=averageFor(currentKeys,m[0]), prev=averageFor(previousKeys,m[0]);
+      if(cur===null&&prev===null) return;
+      shown++;
+      var row=document.createElement("div"); row.className="trend-row";
+      var name=document.createElement("span"); name.textContent=m[1];
+      var values=document.createElement("span");
+      values.textContent=formatAverage(cur,m[2])+(prev===null?"":" · avant : "+formatAverage(prev,m[2]));
+      row.appendChild(name); row.appendChild(values); box.appendChild(row);
+    });
+    if(!shown) box.textContent="Aucune moyenne comparable pour le moment.";
+    else {
+      var hint=document.createElement("div"); hint.className="hint"; hint.textContent="Moyennes descriptives, sans conclusion médicale."; box.appendChild(hint);
+    }
+  }
+  function renderSummary(mk){
+    var box=document.getElementById("reviewSummary"); box.innerHTML="";
+    var keys=monthKeys(mk);
+    if(!keys.length){ box.textContent="Aucune donnée ce mois-ci. Renseigne d'abord ton suivi quotidien."; renderTrends(mk); return; }
+    var intro=document.createElement("div"); intro.textContent=keys.length+" jour(s) suivi(s)"; box.appendChild(intro);
+    var grid=document.createElement("div"); grid.className="summary-grid"; box.appendChild(grid);
+    addStat(grid,"💧 Eau",totalFor(keys,"water")+" verres");
+    addStat(grid,"😴 Sommeil",formatAverage(averageFor(keys,"sleep")," h")+" de moyenne");
+    addStat(grid,"🏃 Activité",totalFor(keys,"activityMin")+" min");
+    addStat(grid,"🙂 Humeur",formatAverage(averageFor(keys,"mood"),"/5"));
+    BIO_FIELDS.forEach(function(def){ addStat(grid,def[1],formatAverage(averageFor(keys,def[0]),"/5")); });
+    renderTrends(mk);
+  }
+
+  function renderReview(){
+    var mi=document.getElementById("reviewMonth");
+    if(!mi.value) mi.value=currentMonth();
+    var r=state.reviews[mi.value]||{physique:0,mental:0,social:0,notes:""};
+    document.querySelectorAll(".stars").forEach(function(st){
+      var key=st.dataset.r;
+      st.querySelectorAll("span").forEach(function(s,idx){ s.classList.toggle("on",idx<r[key]); });
+    });
+    document.getElementById("reviewNotes").value=r.notes||"";
+    renderSummary(mi.value);
+  }
+  document.querySelectorAll(".stars").forEach(function(st){
+    var key=st.dataset.r;
+    st.querySelectorAll("span").forEach(function(s,idx){
+      s.addEventListener("click",function(){
+        var mk=document.getElementById("reviewMonth").value||currentMonth();
+        if(!state.reviews[mk]) state.reviews[mk]={physique:0,mental:0,social:0,notes:""};
+        state.reviews[mk][key]=idx+1; save(); renderReview();
+      });
+    });
+  });
+  document.getElementById("reviewMonth").addEventListener("change",renderReview);
+  document.getElementById("reviewNotes").addEventListener("input",function(){
+    var mk=document.getElementById("reviewMonth").value; if(!mk) return;
+    if(!state.reviews[mk]) state.reviews[mk]={physique:0,mental:0,social:0,notes:""};
+    state.reviews[mk].notes=this.value; save();
+  });
+
+  // ---------- sauvegarde et export ----------
+  function setBackupStatus(message,error){
+    var box=document.getElementById("backupStatus"); box.textContent=message||""; box.classList.toggle("error",!!error);
+  }
+  function downloadFile(name,content,type){
+    var blob=new Blob([content],{type:type}), url=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); },1500);
+  }
+  function backupPayload(scope,month,data){
+    return {app:"Mon Planner Santé",format:"planner-sante-backup",version:1,exportedAt:new Date().toISOString(),scope:scope,month:month||null,data:data};
+  }
+  function exportMonth(){
+    var mk=document.getElementById("reviewMonth").value;
+    if(!/^\d{4}-\d{2}$/.test(mk)){ setBackupStatus("Choisis d'abord un mois.",true); return; }
+    var days={}; monthKeys(mk).forEach(function(k){ days[k]=getDay(k); });
+    var data={days:days,weekPlans:{},shopping:[],reviews:{}};
+    if(state.reviews[mk]) data.reviews[mk]=state.reviews[mk];
+    downloadFile("planner-sante-"+mk+".json",JSON.stringify(backupPayload("month",mk,data),null,2),"application/json");
+    setBackupStatus("Sauvegarde de "+mk+" exportée.");
+  }
+  function exportAll(){
+    Object.keys(state.days).forEach(function(k){ getDay(k); });
+    downloadFile("planner-sante-complet.json",JSON.stringify(backupPayload("full",null,state),null,2),"application/json");
+    setBackupStatus("Sauvegarde complète exportée.");
+  }
+  function csvCell(value){
+    var s=value===null||value===undefined?"":String(value);
+    if(/^[=+@]/.test(s)||s.charAt(0)==="-") s="'"+s;
+    return '"'+s.replace(/"/g,'""')+'"';
+  }
+  function exportCsv(){
+    var mk=document.getElementById("reviewMonth").value, keys=monthKeys(mk);
+    if(!keys.length){ setBackupStatus("Aucune donnée à exporter pour ce mois.",true); return; }
+    var headers=["Date","Eau (verres)","Sommeil (h)","Qualité du sommeil (/5)","Activité (min)","Type d'activité","Détente (min)","Humeur (/5)","Énergie (/5)","Concentration (/5)","Stress ressenti (/5)","Petit-déjeuner","Déjeuner","Dîner","Collations","Gratitudes","Journal"];
+    var rows=[headers.map(csvCell).join(";")];
+    keys.forEach(function(k){
+      var d=getDay(k);
+      rows.push([k,d.water,d.sleep,d.sleepQuality,d.activityMin,d.activityType,d.relaxMin,d.mood,d.energy,d.concentration,d.stress,
+        d.meals.petitdej,d.meals.dejeuner,d.meals.diner,d.meals.collation,d.gratitude.join(" | "),d.journal].map(csvCell).join(";"));
+    });
+    downloadFile("planner-sante-"+mk+".csv","\uFEFF"+rows.join("\r\n"),"text/csv;charset=utf-8");
+    setBackupStatus("Export CSV de "+mk+" créé.");
+  }
+  function normalizeImportedState(src){
+    if(!src||typeof src!=="object"||Array.isArray(src)) throw new Error("format");
+    var out=defaultState();
+    if(src.profile&&typeof src.profile==="object"&&!Array.isArray(src.profile)){
+      out.profile.firstName=typeof src.profile.firstName==="string"?src.profile.firstName:"";
+    }
+    if(src.days&&typeof src.days==="object"&&!Array.isArray(src.days)){
+      Object.keys(src.days).forEach(function(k){
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&src.days[k]&&typeof src.days[k]==="object"&&!Array.isArray(src.days[k])) out.days[k]=normalizeDay(src.days[k]);
+      });
+    }
+    if(src.weekPlans&&typeof src.weekPlans==="object"&&!Array.isArray(src.weekPlans)){
+      Object.keys(src.weekPlans).forEach(function(wk){
+        if(!/^\d{4}-W\d{2}$/.test(wk)||!src.weekPlans[wk]||typeof src.weekPlans[wk]!=="object") return;
+        var week={};
+        DAYS.forEach(function(day){
+          var source=src.weekPlans[wk][day]||{}, target={};
+          MEALS.forEach(function(mp){ target[mp[0]]=typeof source[mp[0]]==="string"?source[mp[0]]:""; });
+          week[day]=target;
+        });
+        out.weekPlans[wk]=week;
+      });
+    }
+    if(Array.isArray(src.shopping)){
+      out.shopping=src.shopping.filter(function(it){ return it&&typeof it.text==="string"; }).map(function(it){ return {text:it.text,done:!!it.done}; });
+    }
+    if(src.reviews&&typeof src.reviews==="object"&&!Array.isArray(src.reviews)){
+      Object.keys(src.reviews).forEach(function(mk){
+        if(!/^\d{4}-\d{2}$/.test(mk)||!src.reviews[mk]||typeof src.reviews[mk]!=="object") return;
+        var r=src.reviews[mk];
+        out.reviews[mk]={physique:normalizeRating(r.physique),mental:normalizeRating(r.mental),social:normalizeRating(r.social),notes:typeof r.notes==="string"?r.notes:""};
+      });
+    }
+    return out;
+  }
+  function importBackup(file){
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var parsed=JSON.parse(reader.result);
+        if(!parsed||parsed.format!=="planner-sante-backup"||!parsed.data) throw new Error("format");
+        var imported=normalizeImportedState(parsed.data);
+        var isMonth=parsed.scope==="month"&&/^\d{4}-\d{2}$/.test(parsed.month||""), mk=isMonth?parsed.month:"";
+        var message=isMonth?"Importer ce mois ? Les entrées de mêmes dates seront remplacées, les autres données seront conservées.":"Importer cette sauvegarde complète ? Les données actuellement enregistrées seront remplacées.";
+        if(!window.confirm(message)){ setBackupStatus("Import annulé."); return; }
+        if(isMonth){
+          Object.keys(imported.days).forEach(function(k){ if(k.indexOf(mk)===0) state.days[k]=imported.days[k]; });
+          if(imported.reviews[mk]) state.reviews[mk]=imported.reviews[mk];
+        }else state=imported;
+        if(!save()){ setBackupStatus("Import effectué, mais le stockage local est indisponible.",true); return; }
+        renderAll(); initOnboarding(); setBackupStatus(isMonth?"Mois importé avec succès.":"Sauvegarde complète importée.");
+      }catch(e){ setBackupStatus("Fichier invalide. Choisis une sauvegarde JSON créée par Mon Planner Santé.",true); }
+    };
+    reader.onerror=function(){ setBackupStatus("Impossible de lire ce fichier.",true); };
+    reader.readAsText(file);
+  }
+  document.getElementById("exportMonth").addEventListener("click",exportMonth);
+  document.getElementById("exportAll").addEventListener("click",exportAll);
+  document.getElementById("exportCsv").addEventListener("click",exportCsv);
+  document.getElementById("importBtn").addEventListener("click",function(){ document.getElementById("importFile").click(); });
+  document.getElementById("importFile").addEventListener("change",function(){ importBackup(this.files&&this.files[0]); this.value=""; });
+
+  // ---------- init ----------
+  function renderAll(){ renderToday(); renderMeals(); renderWeek(); renderShop(); renderGratitude(); renderJournal(); renderReview(); }
+  renderAll();
+  initOnboarding();
+
+  // ---------- service worker ----------
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
+})();
+</script>
+</body>
+</html>
